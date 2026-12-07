@@ -8,6 +8,8 @@ export const OUTCOMES: { key: Outcome; label: string }[] = [
   { key: 'canceled', label: 'Canceled' },
 ]
 
+export const MIN_RUNS = 10 // fewer arrivals say more about luck than the train
+
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 export function percent(rate: number): string {

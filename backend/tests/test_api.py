@@ -15,13 +15,16 @@ HISTORY = {
 }
 
 
+TRAIN = {"train": "ICE 1", "departs": "08:00", "arrives": "09:30", "on_time_rate": 0.7, "runs": 120}
+
+
 class FakeHistory:
     def stations(self):
         return [BER, MD]
 
     def trains(self, origin, destination, weekday):
         if (origin, destination, weekday) == (MD, BER, 5):
-            return [{"train": "ICE 1", "departs": "08:00", "arrives": "09:30"}]
+            return [TRAIN]
         return []
 
     def train_history(self, train, station):
@@ -55,7 +58,7 @@ def test_trains_for_a_date(client):
     response = client.get(
         "/api/trains", params={"origin": MD, "destination": BER, "travel_date": FRIDAY}
     )
-    assert response.json() == [{"train": "ICE 1", "departs": "08:00", "arrives": "09:30"}]
+    assert response.json() == [TRAIN]
 
 
 def test_prediction_uses_the_destination_arrival(client, predictor):

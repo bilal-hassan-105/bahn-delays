@@ -97,7 +97,8 @@ a {
 }
 
 select,
-input[type='date'] {
+input[type='date'],
+input[type='time'] {
   width: 100%;
   padding: 10px;
   font: inherit;
@@ -105,6 +106,13 @@ input[type='date'] {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+.time-window {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 160px 160px;
+  gap: 12px;
 }
 
 .swap {
@@ -119,7 +127,7 @@ input[type='date'] {
 
 .train-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 8px;
   margin: 20px 0 0;
   padding: 0;
@@ -146,6 +154,12 @@ input[type='date'] {
   background: var(--accent-soft);
 }
 
+.train-picker .hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
 .train-picker input {
   accent-color: var(--accent);
 }
@@ -156,10 +170,23 @@ input[type='date'] {
   white-space: nowrap;
 }
 
+.train-info {
+  display: grid;
+}
+
 .train-picker .train-name {
-  margin-left: auto;
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+.badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--on-time);
+  border: 1px solid var(--on-time);
+  border-radius: 999px;
 }
 
 .big {
@@ -239,6 +266,7 @@ footer {
 
 @media (max-width: 640px) {
   .route-form,
+  .time-window,
   .charts {
     grid-template-columns: 1fr;
   }

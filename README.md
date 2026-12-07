@@ -2,7 +2,7 @@
 
 **Will my train be late?** Predicts Deutsche Bahn arrival delays from 2+ years of historical data.
 
-Pick a route, a date and a train, and get the **chance of arriving on time**, the odds of each delay band, **plain-language reasons**, and the train's **history** at your destination.
+Pick a route, a date and a time window. It **suggests the train most often on time** in that window (or pick your own), and gives the **chance of arriving on time**, the odds of each delay band, **plain-language reasons**, and the train's **history** at your destination.
 
 ![Prediction for ICE 553 from Magdeburg to Berlin](docs/screenshot.jpg)
 

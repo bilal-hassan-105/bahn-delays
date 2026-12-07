@@ -10,10 +10,9 @@ import {
   YAxis,
 } from 'recharts'
 import type { Prediction } from '../api'
-import { WEEKDAYS, percent } from '../outcomes'
+import { MIN_RUNS, WEEKDAYS, percent } from '../outcomes'
 
 const asPercent = (value: unknown) => percent(Number(value))
-const MIN_RUNS = 10 // fewer arrivals say more about luck than the train
 
 export function HistoryCharts({ history }: { history: Prediction['history'] }) {
   const months = history.by_month.filter((m) => m.runs >= MIN_RUNS)

@@ -3,14 +3,18 @@ import type { Prediction, Train } from '../api'
 export const STATIONS = ['Berlin Hauptbahnhof', 'Magdeburg Hbf']
 
 export const TRAINS: Train[] = [
-  { train: 'RE 73720', departs: '07:12', arrives: '08:59' },
-  { train: 'IC 2231', departs: '07:04', arrives: '08:28' },
+  { train: 'IC 2231', departs: '07:04', arrives: '08:28', on_time_rate: 0.7, runs: 400 },
+  { train: 'RE 73720', departs: '07:12', arrives: '08:59', on_time_rate: 0.81, runs: 200 },
+  { train: 'ICE 99', departs: '07:30', arrives: '08:40', on_time_rate: 1, runs: 3 },
+  { train: 'ICE 555', departs: '11:00', arrives: '12:10', on_time_rate: 0.9, runs: 300 },
 ]
 
 export const PREDICTION: Prediction = {
   train: 'IC 2231',
   departs: '07:04',
   arrives: '08:28',
+  on_time_rate: 0.7,
+  runs: 400,
   origin: 'Magdeburg Hbf',
   destination: 'Berlin Hauptbahnhof',
   travel_date: '2026-12-11',

@@ -19,22 +19,26 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('picking a train shows its prediction', async () => {
+function lastPredictedTrain() {
+  const urls = vi.mocked(fetch).mock.calls.map(([url]) => url as string)
+  const last = urls.filter((url) => url.startsWith('/api/prediction')).at(-1)
+  return last && new URL(last, 'http://x').searchParams.get('train')
+}
+
+test('suggests the most punctual train in the time window and predicts it', async () => {
+  render(<App />)
+
+  expect(await screen.findByRole('radio', { name: /Suggested.*RE 73720/ })).toBeChecked()
+  expect(screen.queryByRole('radio', { name: /ICE 555/ })).not.toBeInTheDocument()
+  expect(await screen.findByText(/chance of arriving on time/)).toBeInTheDocument()
+  expect(lastPredictedTrain()).toBe('RE 73720')
+})
+
+test('picking another train predicts that one', async () => {
   render(<App />)
 
   await userEvent.click(await screen.findByRole('radio', { name: /IC 2231/ }))
 
   expect(await screen.findByText(/chance of arriving on time/)).toHaveTextContent('62%')
-  const predictionCall = vi.mocked(fetch).mock.calls.at(-1)?.[0] as string
-  expect(new URL(predictionCall, 'http://x').searchParams.get('train')).toBe('IC 2231')
-})
-
-test('changing the route clears the chosen train', async () => {
-  render(<App />)
-  await userEvent.click(await screen.findByRole('radio', { name: /IC 2231/ }))
-  await screen.findByText(/chance of arriving on time/)
-
-  await userEvent.click(screen.getByRole('button', { name: /swap/i }))
-
-  expect(screen.queryByText(/chance of arriving on time/)).not.toBeInTheDocument()
+  expect(lastPredictedTrain()).toBe('IC 2231')
 })

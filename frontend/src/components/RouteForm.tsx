@@ -2,6 +2,8 @@ export interface Route {
   origin: string
   destination: string
   travelDate: string
+  leaveAfter: string
+  leaveBefore: string
 }
 
 interface Props {
@@ -48,6 +50,26 @@ export function RouteForm({ stations, route, onChange }: Props) {
           required
         />
       </label>
+      <div className="time-window">
+        <label>
+          Leave after
+          <input
+            type="time"
+            value={route.leaveAfter}
+            onChange={(event) => update({ leaveAfter: event.target.value })}
+            required
+          />
+        </label>
+        <label>
+          and before
+          <input
+            type="time"
+            value={route.leaveBefore}
+            onChange={(event) => update({ leaveBefore: event.target.value })}
+            required
+          />
+        </label>
+      </div>
     </form>
   )
 }

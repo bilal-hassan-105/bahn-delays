@@ -81,7 +81,7 @@ def test_stations(history):
 
 def test_trains_show_the_usual_arrival_time(history):
     assert history.trains(MD, BER, MONDAY) == [
-        {"train": "ICE 1", "departs": "08:00", "arrives": "09:30"}
+        {"train": "ICE 1", "departs": "08:00", "arrives": "09:30", "on_time_rate": 0.778, "runs": 9}
     ]
 
 
@@ -128,8 +128,8 @@ def test_unknown_train_has_no_history(history):
 
 
 def test_trains_show_one_departure_per_train(history):
-    assert history.trains(MD, BER, SATURDAY) == [
-        {"train": "ICE 1", "departs": "09:00", "arrives": "10:30"}
+    assert [(t["departs"], t["arrives"]) for t in history.trains(MD, BER, SATURDAY)] == [
+        ("09:00", "10:30")
     ]
 
 

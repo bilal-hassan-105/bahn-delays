@@ -5,6 +5,7 @@ import { PredictionCard } from './components/PredictionCard'
 import { RouteForm } from './components/RouteForm'
 import type { Route } from './components/RouteForm'
 import { TrainPicker } from './components/TrainPicker'
+import { leavesBetween, suggestTrain } from './trains'
 import { useApi } from './useApi'
 
 // Charts are most of the bundle, so they load only once there is a prediction to show.
@@ -23,15 +24,21 @@ export default function App() {
     origin: 'Magdeburg Hbf',
     destination: 'Berlin Hauptbahnhof',
     travelDate: tomorrow(),
+    leaveAfter: '07:00',
+    leaveBefore: '10:00',
   })
   const [train, setTrain] = useState('')
-  const { origin, destination, travelDate } = route
+  const { origin, destination, travelDate, leaveAfter, leaveBefore } = route
   const routeChosen = Boolean(origin && destination && travelDate && origin !== destination)
 
   const stations = useApi<string[]>(stationsUrl)
   const trains = useApi<Train[]>(routeChosen ? trainsUrl(origin, destination, travelDate) : null)
+  const inWindow = (trains.data ?? []).filter((t) => leavesBetween(t, leaveAfter, leaveBefore))
+  const suggested = suggestTrain(inWindow)
+  // Until the traveller picks a train in the window, predict the suggested one.
+  const chosen = inWindow.some((t) => t.train === train) ? train : (suggested?.train ?? '')
   const prediction = useApi<Prediction>(
-    routeChosen && train ? predictionUrl(origin, destination, train, travelDate) : null,
+    routeChosen && chosen ? predictionUrl(origin, destination, chosen, travelDate) : null,
   )
 
   const changeRoute = (next: Route) => {
@@ -53,7 +60,14 @@ export default function App() {
         <RouteForm stations={stations.data ?? []} route={route} onChange={changeRoute} />
         {trains.loading && <p className="muted">Loading trains…</p>}
         {trains.error && <p className="error">{trains.error}</p>}
-        {trains.data && <TrainPicker trains={trains.data} selected={train} onSelect={setTrain} />}
+        {trains.data && (
+          <TrainPicker
+            trains={inWindow}
+            selected={chosen}
+            suggested={suggested?.train}
+            onSelect={setTrain}
+          />
+        )}
       </section>
 
       {prediction.loading && <p className="muted">Predicting…</p>}

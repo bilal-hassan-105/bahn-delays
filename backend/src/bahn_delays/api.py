@@ -24,6 +24,8 @@ class Train(BaseModel):
     train: str
     departs: str
     arrives: str
+    on_time_rate: float | None  # share of past arrivals at the destination
+    runs: int  # past arrivals at the destination
 
 
 class Prediction(Train):

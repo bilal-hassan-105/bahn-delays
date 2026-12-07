@@ -106,16 +106,24 @@ class History:
         return [row[0] for row in rows]
 
     def trains(self, from_station: str, to_station: str, weekday: int) -> list[dict]:
-        """Trains from A to B that run on the given ISO weekday (1 = Monday)."""
+        """Trains from A to B that run on the given ISO weekday (1 = Monday),
+        with how often each has arrived on time at B."""
         rel = self._cursor().sql(
             """
-            SELECT train, departs, arrives FROM read_parquet($routes)
+            WITH past AS (
+                SELECT train, round(avg((outcome = 'on_time')::int), 3) AS on_time_rate,
+                       count(*) AS runs
+                FROM read_parquet($arrivals) WHERE station = $to GROUP BY train
+            )
+            SELECT r.train, r.departs, r.arrives, p.on_time_rate, coalesce(p.runs, 0) AS runs
+            FROM read_parquet($routes) r LEFT JOIN past p USING (train)
             WHERE from_station = $from AND to_station = $to AND list_contains(weekdays, $weekday)
             -- A train may leave at different times on different days; keep its usual one.
-            QUALIFY row_number() OVER (PARTITION BY train ORDER BY runs DESC) = 1
+            QUALIFY row_number() OVER (PARTITION BY r.train ORDER BY r.runs DESC) = 1
             ORDER BY departs, train
             """,
             params={
+                "arrivals": self._arrivals,
                 "routes": self._routes,
                 "from": from_station,
                 "to": to_station,

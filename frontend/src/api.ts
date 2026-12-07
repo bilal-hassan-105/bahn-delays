@@ -4,6 +4,8 @@ export interface Train {
   train: string
   departs: string
   arrives: string
+  on_time_rate: number | null // share of past arrivals at the destination
+  runs: number // past arrivals at the destination
 }
 
 export interface WeekdayStat {
