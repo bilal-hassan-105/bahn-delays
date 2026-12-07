@@ -22,6 +22,8 @@ StationName = Annotated[str, Query(min_length=1, max_length=100)]
 
 class Train(BaseModel):
     train: str
+    from_station: str  # may differ from the requested one, in the same city
+    to_station: str
     departs: str
     arrives: str
     on_time_rate: float | None  # share of past arrivals at the destination
@@ -67,14 +69,15 @@ def create_app(history: History | None = None, predictor: Predictor | None = Non
         if match is None:
             raise HTTPException(404, "This train does not run on this route on that day.")
 
-        past = history.train_history(train, destination)
+        arrives_at = match["to_station"]
+        past = history.train_history(train, arrives_at)
         arrival = planned_arrival(travel_date, match["departs"], match["arrives"])
         return Prediction(
             **match,
-            origin=origin,
-            destination=destination,
+            origin=match["from_station"],
+            destination=arrives_at,
             travel_date=travel_date,
-            probabilities=predictor.predict(destination, train, arrival),
+            probabilities=predictor.predict(arrives_at, train, arrival),
             history=past,
             explanation=explain(past, travel_date),
         )

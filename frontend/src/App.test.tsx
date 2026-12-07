@@ -34,6 +34,13 @@ test('suggests the most punctual train in the time window and predicts it', asyn
   expect(lastPredictedTrain()).toBe('RE 73720')
 })
 
+test('says when a train ends at another station in the city', async () => {
+  render(<App />)
+
+  expect(await screen.findByRole('radio', { name: /RE 73720/ })).toHaveAccessibleName(/to Halle Nord/)
+  expect(screen.getByRole('radio', { name: /IC 2231/ })).not.toHaveAccessibleName(/to Halle/)
+})
+
 test('picking another train predicts that one', async () => {
   render(<App />)
 

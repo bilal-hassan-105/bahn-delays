@@ -179,6 +179,11 @@ input[type='time'] {
   font-size: 0.875rem;
 }
 
+.other-station {
+  color: var(--late-16-30);
+  font-size: 0.875rem;
+}
+
 .badge {
   margin-left: 8px;
   padding: 2px 8px;

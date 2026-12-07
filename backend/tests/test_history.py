@@ -5,7 +5,7 @@ import pytest
 
 from bahn_delays.history import History, build
 
-MD, BER = "Magdeburg Hbf", "Berlin Hbf"
+MD, BER, WANNSEE = "Magdeburg Hbf", "Berlin Hbf", "Berlin-Wannsee"
 
 # A ride id covers a whole line for a month, like in the real data.
 # ride, train type, number, station, stop no., planned arr, actual arr, arr canceled, planned dep
@@ -39,6 +39,15 @@ STOPS = [
     # Tuesday: a one-off RE the other way
     ("r4", "RE", "2", BER, 1, None, None, False, "2026-11-03 12:00"),
     ("r4", "RE", "2", MD, 2, "2026-11-03 13:45", "2026-11-03 13:47", False, None),
+    # Mondays: RE 7 ends at Berlin-Wannsee, short of Berlin Hbf
+    *[
+        stop
+        for day in ("02", "09", "16", "23")
+        for stop in [
+            ("r7", "RE", "7", MD, 1, None, None, False, f"2026-11-{day} 08:10"),
+            ("r7", "RE", "7", WANNSEE, 2, f"2026-11-{day} 09:40", None, False, None),
+        ]
+    ],
     # June: IC 9, older than the current timetable window
     ("r5", "IC", "9", MD, 1, None, None, False, "2026-06-01 07:00"),
     ("r5", "IC", "9", BER, 2, "2026-06-01 08:30", "2026-06-01 09:15", False, None),
@@ -76,13 +85,29 @@ def _values(rows):
 
 
 def test_stations(history):
-    assert history.stations() == [BER, MD]
+    assert history.stations() == [BER, WANNSEE, MD]
 
 
 def test_trains_show_the_usual_arrival_time(history):
-    assert history.trains(MD, BER, MONDAY) == [
-        {"train": "ICE 1", "departs": "08:00", "arrives": "09:30", "on_time_rate": 0.778, "runs": 9}
-    ]
+    assert history.trains(MD, BER, MONDAY)[0] == {
+        "train": "ICE 1",
+        "from_station": MD,
+        "to_station": BER,
+        "departs": "08:00",
+        "arrives": "09:30",
+        "on_time_rate": 0.778,
+        "runs": 9,
+    }
+
+
+def test_trains_include_lines_ending_elsewhere_in_the_city(history):
+    trains = history.trains(MD, BER, MONDAY)
+    assert [(t["train"], t["to_station"]) for t in trains] == [("ICE 1", BER), ("RE 7", WANNSEE)]
+    assert trains[1]["on_time_rate"] == 1.0
+
+
+def test_same_city_trips_use_the_exact_stations(history):
+    assert history.trains(WANNSEE, BER, MONDAY) == []
 
 
 def test_trains_follow_direction(history):

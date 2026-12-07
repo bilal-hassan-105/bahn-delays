@@ -2,13 +2,15 @@ import type { Train } from '../api'
 import { percent } from '../outcomes'
 
 interface Props {
+  origin: string
+  destination: string
   trains: Train[]
   selected: string
   suggested?: string
   onSelect: (train: string) => void
 }
 
-export function TrainPicker({ trains, selected, suggested, onSelect }: Props) {
+export function TrainPicker({ origin, destination, trains, selected, suggested, onSelect }: Props) {
   if (trains.length === 0) {
     return <p className="muted">No direct trains in this time window on this day.</p>
   }
@@ -39,6 +41,8 @@ export function TrainPicker({ trains, selected, suggested, onSelect }: Props) {
               {t.train}
               {t.on_time_rate !== null && ` · ${percent(t.on_time_rate)} on time`}
             </span>
+            {t.from_station !== origin && <span className="other-station">from {t.from_station}</span>}
+            {t.to_station !== destination && <span className="other-station">to {t.to_station}</span>}
           </span>
         </label>
       ))}

@@ -88,6 +88,8 @@ class History:
         self._arrivals = str(data_dir / "arrivals.parquet")
         self._routes = str(data_dir / "routes.parquet")
         self._con = duckdb.connect()
+        # "Berlin-Wannsee" → "Berlin", "Frankfurt (Oder)" → "Frankfurt (Oder)".
+        self._con.sql(r"CREATE MACRO city(name) AS regexp_extract(name, '^[^ -]+( \([^)]+\))?')")
 
     def _cursor(self) -> duckdb.DuckDBPyConnection:
         # The API answers requests on several threads; a connection serves one at a time.
@@ -107,19 +109,36 @@ class History:
 
     def trains(self, from_station: str, to_station: str, weekday: int) -> list[dict]:
         """Trains from A to B that run on the given ISO weekday (1 = Monday),
-        with how often each has arrived on time at B."""
+        with how often each has arrived on time where it arrives.
+
+        Between two cities, trains to other stations in the same cities count too, since
+        construction often ends a line short (the RE1 to Berlin-Wannsee, not Berlin Hbf).
+        """
         rel = self._cursor().sql(
             """
-            WITH past AS (
-                SELECT train, round(avg((outcome = 'on_time')::int), 3) AS on_time_rate,
+            WITH candidates AS (
+                SELECT * FROM read_parquet($routes)
+                WHERE list_contains(weekdays, $weekday)
+                  AND (from_station = $from AND to_station = $to
+                       OR city($from) <> city($to)
+                          AND city(from_station) = city($from) AND city(to_station) = city($to))
+                -- Keep one row per train: the chosen stations first, then its usual departure.
+                QUALIFY row_number() OVER (
+                    PARTITION BY train
+                    ORDER BY from_station = $from DESC, to_station = $to DESC, runs DESC
+                ) = 1
+            ),
+            past AS (
+                SELECT station, train, round(avg((outcome = 'on_time')::int), 3) AS on_time_rate,
                        count(*) AS runs
-                FROM read_parquet($arrivals) WHERE station = $to GROUP BY train
+                FROM read_parquet($arrivals)
+                WHERE station IN (SELECT to_station FROM candidates)
+                GROUP BY ALL
             )
-            SELECT r.train, r.departs, r.arrives, p.on_time_rate, coalesce(p.runs, 0) AS runs
-            FROM read_parquet($routes) r LEFT JOIN past p USING (train)
-            WHERE from_station = $from AND to_station = $to AND list_contains(weekdays, $weekday)
-            -- A train may leave at different times on different days; keep its usual one.
-            QUALIFY row_number() OVER (PARTITION BY r.train ORDER BY r.runs DESC) = 1
+            SELECT c.train, c.from_station, c.to_station, c.departs, c.arrives,
+                   p.on_time_rate, coalesce(p.runs, 0) AS runs
+            FROM candidates c
+            LEFT JOIN past p ON p.train = c.train AND p.station = c.to_station
             ORDER BY departs, train
             """,
             params={

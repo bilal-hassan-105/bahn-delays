@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from bahn_delays.api import create_app, planned_arrival
 
-MD, BER = "Magdeburg Hbf", "Berlin Hbf"
+MD, BER, WANNSEE = "Magdeburg Hbf", "Berlin Hbf", "Berlin-Wannsee"
 FRIDAY = "2026-12-11"
 HISTORY = {
     "runs": 120,
@@ -15,7 +15,17 @@ HISTORY = {
 }
 
 
-TRAIN = {"train": "ICE 1", "departs": "08:00", "arrives": "09:30", "on_time_rate": 0.7, "runs": 120}
+TRAIN = {
+    "train": "ICE 1",
+    "from_station": MD,
+    "to_station": BER,
+    "departs": "08:00",
+    "arrives": "09:30",
+    "on_time_rate": 0.7,
+    "runs": 120,
+}
+# A line that ends short of the chosen station, elsewhere in the same city.
+SHORT = {**TRAIN, "train": "RE 1", "to_station": WANNSEE, "departs": "08:10", "arrives": "09:40"}
 
 
 class FakeHistory:
@@ -24,7 +34,7 @@ class FakeHistory:
 
     def trains(self, origin, destination, weekday):
         if (origin, destination, weekday) == (MD, BER, 5):
-            return [TRAIN]
+            return [TRAIN, SHORT]
         return []
 
     def train_history(self, train, station):
@@ -58,7 +68,7 @@ def test_trains_for_a_date(client):
     response = client.get(
         "/api/trains", params={"origin": MD, "destination": BER, "travel_date": FRIDAY}
     )
-    assert response.json() == [TRAIN]
+    assert response.json() == [TRAIN, SHORT]
 
 
 def test_prediction_uses_the_destination_arrival(client, predictor):
@@ -69,6 +79,15 @@ def test_prediction_uses_the_destination_arrival(client, predictor):
     assert predictor.calls == [(BER, "ICE 1", datetime(2026, 12, 11, 9, 30))]
     assert body["probabilities"]["on_time"] == 0.62
     assert body["explanation"][0].startswith("On time in 70% of 120 arrivals")
+
+
+def test_prediction_uses_where_the_train_really_arrives(client, predictor):
+    params = {"origin": MD, "destination": BER, "train": "RE 1", "travel_date": FRIDAY}
+
+    body = client.get("/api/prediction", params=params).json()
+
+    assert predictor.calls == [(WANNSEE, "RE 1", datetime(2026, 12, 11, 9, 40))]
+    assert body["destination"] == WANNSEE
 
 
 def test_prediction_rejects_trains_not_on_the_route(client):

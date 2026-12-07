@@ -62,6 +62,8 @@ export default function App() {
         {trains.error && <p className="error">{trains.error}</p>}
         {trains.data && (
           <TrainPicker
+            origin={origin}
+            destination={destination}
             trains={inWindow}
             selected={chosen}
             suggested={suggested?.train}

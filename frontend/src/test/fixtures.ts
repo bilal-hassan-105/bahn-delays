@@ -1,16 +1,21 @@
 import type { Prediction, Train } from '../api'
 
-export const STATIONS = ['Halle (Saale) Hbf', 'Magdeburg Hbf']
+const MD = 'Magdeburg Hbf'
+const HALLE = 'Halle (Saale) Hbf'
+
+export const STATIONS = [HALLE, MD]
 
 export const TRAINS: Train[] = [
-  { train: 'IC 2231', departs: '07:04', arrives: '08:28', on_time_rate: 0.7, runs: 400 },
-  { train: 'RE 73720', departs: '07:12', arrives: '08:59', on_time_rate: 0.81, runs: 200 },
-  { train: 'ICE 99', departs: '07:30', arrives: '08:40', on_time_rate: 1, runs: 3 },
-  { train: 'ICE 555', departs: '11:00', arrives: '12:10', on_time_rate: 0.9, runs: 300 },
+  { train: 'IC 2231', from_station: MD, to_station: HALLE, departs: '07:04', arrives: '08:28', on_time_rate: 0.7, runs: 400 },
+  { train: 'RE 73720', from_station: MD, to_station: 'Halle Nord', departs: '07:12', arrives: '08:59', on_time_rate: 0.81, runs: 200 },
+  { train: 'ICE 99', from_station: MD, to_station: HALLE, departs: '07:30', arrives: '08:40', on_time_rate: 1, runs: 3 },
+  { train: 'ICE 555', from_station: MD, to_station: HALLE, departs: '11:00', arrives: '12:10', on_time_rate: 0.9, runs: 300 },
 ]
 
 export const PREDICTION: Prediction = {
   train: 'IC 2231',
+  from_station: MD,
+  to_station: HALLE,
   departs: '07:04',
   arrives: '08:28',
   on_time_rate: 0.7,

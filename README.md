@@ -49,6 +49,7 @@ Trained on data before 1 Sep 2026, tested on the 3 months after (600k arrivals):
 3. **DuckDB applies `USING SAMPLE` before `WHERE`.** Sampling inside a filtered query silently shrank the test set from 600k to 62k rows.
 4. **Target leakage:** history features computed over the training rows themselves made the model look worse than the baseline. History now always comes from before the rows it describes, as at prediction time.
 5. **An unsmoothed baseline is unfair:** a train never canceled gets a 0% cancellation chance, and one cancellation costs an infinite log loss. Rates are smoothed towards the overall average.
+6. **Lines change names and end points.** The RE1 Magdeburg → Berlin shows up as `OE` (its operator) from Dec 2025, and since July 2026 ends at Berlin-Wannsee instead of Berlin Hbf. Between two cities, the train list also includes trains to other stations in the same city, labelled with where they really arrive.
 
 ## Run it locally
 

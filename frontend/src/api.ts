@@ -2,6 +2,8 @@ export type Outcome = 'on_time' | 'late_6_15' | 'late_16_30' | 'late_30_plus' | 
 
 export interface Train {
   train: string
+  from_station: string // may be another station in the chosen city
+  to_station: string
   departs: string
   arrives: string
   on_time_rate: number | null // share of past arrivals at the destination
