@@ -23,11 +23,13 @@ FIRST_MONTH = "2024-07"
 # S-Bahn and buses are city transit, not trips between stations people plan ahead.
 EXCLUDED_TRAIN_TYPES = ("S", "Bus")
 
+# The source's delay_in_min is the departure delay when a stop has one, so actual
+# times are kept to compute the arrival delay travellers care about.
 COLUMNS = """
     station_name, train_type, train_number, final_destination_station,
     train_line_ride_id, train_line_station_num,
-    arrival_planned_time, departure_planned_time,
-    delay_in_min, arrival_is_canceled, departure_is_canceled
+    arrival_planned_time, arrival_change_time, arrival_is_canceled,
+    departure_planned_time, departure_change_time, departure_is_canceled
 """
 
 

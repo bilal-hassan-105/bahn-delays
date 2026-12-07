@@ -18,7 +18,9 @@ def write_month(path):
     con = duckdb.connect()
     con.sql(
         f"""SELECT *, NULL::TIMESTAMP AS arrival_planned_time,
+                   NULL::TIMESTAMP AS arrival_change_time,
                    NULL::TIMESTAMP AS departure_planned_time,
+                   NULL::TIMESTAMP AS departure_change_time,
                    false AS arrival_is_canceled, false AS departure_is_canceled,
                    'ignored' AS eva
             FROM ({ROWS})"""
@@ -57,4 +59,5 @@ def test_keeps_only_needed_columns(tmp_path):
 
     columns = [c[0] for c in duckdb.sql(f"DESCRIBE SELECT * FROM '{out}'").fetchall()]
     assert "eva" not in columns
-    assert "delay_in_min" in columns
+    assert "delay_in_min" not in columns
+    assert "arrival_change_time" in columns
