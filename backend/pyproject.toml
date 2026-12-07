@@ -7,7 +7,7 @@ name = "bahn-delays"
 version = "0.1.0"
 description = "Predicts Deutsche Bahn train delays from historical data."
 requires-python = ">=3.12"
-dependencies = ["duckdb>=1.1"]
+dependencies = ["duckdb>=1.1", "pandas>=2.2", "scikit-learn>=1.5", "joblib>=1.4"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "pre-commit"]
