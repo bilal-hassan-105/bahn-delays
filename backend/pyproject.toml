@@ -7,10 +7,10 @@ name = "bahn-delays"
 version = "0.1.0"
 description = "Predicts Deutsche Bahn train delays from historical data."
 requires-python = ">=3.12"
-dependencies = ["duckdb>=1.1", "pandas>=2.2", "scikit-learn>=1.5", "joblib>=1.4"]
+dependencies = ["duckdb>=1.1", "pandas>=2.2", "scikit-learn>=1.5", "joblib>=1.4", "fastapi>=0.115", "uvicorn>=0.32"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "pre-commit"]
+dev = ["pytest", "ruff", "pre-commit", "httpx"]
 
 [tool.ruff]
 line-length = 100
