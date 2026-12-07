@@ -1,6 +1,6 @@
 import type { Prediction, Train } from '../api'
 
-export const STATIONS = ['Berlin Hauptbahnhof', 'Magdeburg Hbf']
+export const STATIONS = ['Halle (Saale) Hbf', 'Magdeburg Hbf']
 
 export const TRAINS: Train[] = [
   { train: 'IC 2231', departs: '07:04', arrives: '08:28', on_time_rate: 0.7, runs: 400 },
@@ -16,7 +16,7 @@ export const PREDICTION: Prediction = {
   on_time_rate: 0.7,
   runs: 400,
   origin: 'Magdeburg Hbf',
-  destination: 'Berlin Hauptbahnhof',
+  destination: 'Halle (Saale) Hbf',
   travel_date: '2026-12-11',
   probabilities: {
     on_time: 0.62,

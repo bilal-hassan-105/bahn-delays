@@ -22,7 +22,7 @@ function tomorrow(): string {
 export default function App() {
   const [route, setRoute] = useState<Route>({
     origin: 'Magdeburg Hbf',
-    destination: 'Berlin Hauptbahnhof',
+    destination: 'Halle (Saale) Hbf',
     travelDate: tomorrow(),
     leaveAfter: '07:00',
     leaveBefore: '10:00',
