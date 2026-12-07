@@ -4,7 +4,11 @@ Run: python -m bahn_delays.ingest
 """
 
 import json
+import shutil
+import time
+import urllib.error
 import urllib.request
+from http import HTTPStatus
 from pathlib import Path
 
 import duckdb
@@ -15,6 +19,7 @@ FILE_LISTING = (
     "https://huggingface.co/api/datasets/piebro/deutsche-bahn-data/tree/main/monthly_processed_data"
 )
 DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "stops"
+MAX_ATTEMPTS = 5
 
 # The first month only covers the ~100 busiest stations; later months cover all of
 # Germany. Keeping that first station set gives every station the full history.
@@ -61,16 +66,35 @@ def ingest_month(source: str, out: Path, stations_from: Path | None = None) -> N
     tmp.rename(out)  # a half-written month never looks complete
 
 
+def download(url: str, dest: Path) -> None:
+    # One plain GET per file: reading remotely makes thousands of range requests,
+    # which trips Hugging Face's anonymous rate limit.
+    for _ in range(MAX_ATTEMPTS):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response, dest.open("wb") as f:  # noqa: S310 (fixed https URL)
+                shutil.copyfileobj(response, f)
+            return
+        except urllib.error.HTTPError as error:
+            if error.code != HTTPStatus.TOO_MANY_REQUESTS:
+                raise
+            wait = int(error.headers.get("Retry-After", 60))
+            print(f"  rate limited, retrying in {wait}s", flush=True)
+            time.sleep(wait)
+    raise RuntimeError(f"still rate limited after {MAX_ATTEMPTS} attempts: {url}")
+
+
 def main() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     first = DATA_DIR / f"{FIRST_MONTH}.parquet"
+    raw = DATA_DIR / "raw.parquet.tmp"
     for month in available_months():
         out = DATA_DIR / f"{month}.parquet"
         if out.exists():
             continue
         print(f"Ingesting {month} ...", flush=True)
-        stations_from = None if month == FIRST_MONTH else first
-        ingest_month(f"{MONTHLY_FILES}/data-{month}.parquet", out, stations_from)
+        download(f"{MONTHLY_FILES}/data-{month}.parquet", raw)
+        ingest_month(str(raw), out, None if month == FIRST_MONTH else first)
+        raw.unlink()
 
 
 if __name__ == "__main__":
