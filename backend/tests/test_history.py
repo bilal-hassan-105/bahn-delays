@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import duckdb
 import pytest
 
@@ -23,6 +25,15 @@ STOPS = [
     # Friday: construction work moves the planned arrival, on time
     ("L1", "ICE", "1", MD, 1, None, None, False, "2026-11-06 08:00"),
     ("L1", "ICE", "1", BER, 2, "2026-11-06 09:50", None, False, None),
+    # ICE 1 leaves later on three Saturdays and one Monday
+    ("L1", "ICE", "1", MD, 1, None, None, False, "2026-11-07 09:00"),
+    ("L1", "ICE", "1", BER, 2, "2026-11-07 10:30", None, False, None),
+    ("L1", "ICE", "1", MD, 1, None, None, False, "2026-11-14 09:00"),
+    ("L1", "ICE", "1", BER, 2, "2026-11-14 10:30", None, False, None),
+    ("L1", "ICE", "1", MD, 1, None, None, False, "2026-11-21 09:00"),
+    ("L1", "ICE", "1", BER, 2, "2026-11-21 10:30", None, False, None),
+    ("L1", "ICE", "1", MD, 1, None, None, False, "2026-11-30 09:00"),
+    ("L1", "ICE", "1", BER, 2, "2026-11-30 10:30", None, False, None),
     # Monday: another train on the same line, arriving before ICE 1 leaves Magdeburg
     ("L1", "ICE", "3", BER, 2, "2026-11-02 07:50", None, False, None),
     # Tuesday: a one-off RE the other way
@@ -32,7 +43,7 @@ STOPS = [
     ("r5", "IC", "9", MD, 1, None, None, False, "2026-06-01 07:00"),
     ("r5", "IC", "9", BER, 2, "2026-06-01 08:30", "2026-06-01 09:15", False, None),
 ]
-MONDAY, TUESDAY = 1, 2
+MONDAY, TUESDAY, SATURDAY = 1, 2, 6
 
 
 @pytest.fixture
@@ -92,25 +103,38 @@ def test_routes_pair_stops_of_the_same_run(history, tmp_path):
         f"""SELECT train, runs FROM '{tmp_path}/routes.parquet'
             WHERE from_station = '{MD}' AND to_station = '{BER}'"""
     ).fetchall()
-    assert runs == [("ICE 1", 5)]
+    assert runs == [("ICE 1", 5), ("ICE 1", 4)]
 
 
 def test_train_history_counts_outcomes(history):
     result = history.train_history("ICE 1", BER)
 
-    assert result["runs"] == 5
+    assert result["runs"] == 9
     assert result["outcome_rates"] == {
-        "on_time": 0.6,
-        "late_6_15": 0.2,
+        "on_time": 0.778,
+        "late_6_15": 0.111,
         "late_16_30": 0.0,
         "late_30_plus": 0.0,
-        "canceled": 0.2,
+        "canceled": 0.111,
     }
     assert result["by_month"] == [
-        {"month": "2026-11", "on_time_rate": 0.6, "avg_delay_min": 2.5, "runs": 5}
+        {"month": "2026-11", "on_time_rate": 0.778, "avg_delay_min": 1.3, "runs": 9}
     ]
-    assert [d["weekday"] for d in result["by_weekday"]] == [1, 2, 3, 4, 5]
+    assert [d["weekday"] for d in result["by_weekday"]] == [1, 2, 3, 4, 5, 6]
 
 
 def test_unknown_train_has_no_history(history):
     assert history.train_history("ICE 999", BER)["runs"] == 0
+
+
+def test_trains_show_one_departure_per_train(history):
+    assert history.trains(MD, BER, SATURDAY) == [
+        {"train": "ICE 1", "departs": "09:00", "arrives": "10:30"}
+    ]
+
+
+def test_answers_concurrent_queries(history):
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda _: history.trains(MD, BER, MONDAY), range(32)))
+
+    assert all(r == results[0] for r in results)

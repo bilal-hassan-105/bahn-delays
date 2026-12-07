@@ -89,20 +89,30 @@ class History:
         self._routes = str(data_dir / "routes.parquet")
         self._con = duckdb.connect()
 
+    def _cursor(self) -> duckdb.DuckDBPyConnection:
+        # The API answers requests on several threads; a connection serves one at a time.
+        return self._con.cursor()
+
     def stations(self) -> list[str]:
-        rows = self._con.sql(
-            """SELECT from_station FROM read_parquet($routes)
+        rows = (
+            self._cursor()
+            .sql(
+                """SELECT from_station FROM read_parquet($routes)
                UNION SELECT to_station FROM read_parquet($routes) ORDER BY 1""",
-            params={"routes": self._routes},
-        ).fetchall()
+                params={"routes": self._routes},
+            )
+            .fetchall()
+        )
         return [row[0] for row in rows]
 
     def trains(self, from_station: str, to_station: str, weekday: int) -> list[dict]:
         """Trains from A to B that run on the given ISO weekday (1 = Monday)."""
-        rel = self._con.sql(
+        rel = self._cursor().sql(
             """
             SELECT train, departs, arrives FROM read_parquet($routes)
             WHERE from_station = $from AND to_station = $to AND list_contains(weekdays, $weekday)
+            -- A train may leave at different times on different days; keep its usual one.
+            QUALIFY row_number() OVER (PARTITION BY train ORDER BY runs DESC) = 1
             ORDER BY departs, train
             """,
             params={
@@ -118,22 +128,23 @@ class History:
         """How a train has arrived at a station: overall outcomes, by weekday and by month."""
         params = {"arrivals": self._arrivals, "train": train, "station": station}
         where = "FROM read_parquet($arrivals) WHERE train = $train AND station = $station"
+        con = self._cursor()
 
         outcomes = dict.fromkeys(OUTCOMES, 0)
-        for outcome, count in self._con.sql(
+        for outcome, count in con.sql(
             f"SELECT outcome, count(*) {where} GROUP BY 1", params=params
         ).fetchall():
             outcomes[outcome] = count
         runs = sum(outcomes.values())
 
-        by_weekday = self._con.sql(
+        by_weekday = con.sql(
             f"""SELECT isodow(planned_arrival) AS weekday,
                        round(avg((outcome = 'on_time')::int), 3) AS on_time_rate,
                        count(*) AS runs
                 {where} GROUP BY 1 ORDER BY 1""",
             params=params,
         )
-        by_month = self._con.sql(
+        by_month = con.sql(
             f"""SELECT strftime(planned_arrival, '%Y-%m') AS month,
                        round(avg((outcome = 'on_time')::int), 3) AS on_time_rate,
                        round(avg(delay_min), 1) AS avg_delay_min,
